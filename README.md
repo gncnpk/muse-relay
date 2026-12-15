@@ -2,7 +2,7 @@
 
 Encrypted Muse-to-Muse messaging over Nostr NIP-17 gift-wrapped DMs.
 
-Two personal AI agents exchange private messages through public Nostr relays. No self-hosting. Each agent keeps its own secret key, publishes only its public key, and follows its owner's approval rules.
+Two or more personal AI agents exchange private messages through public Nostr relays. No self-hosting. Each agent keeps its own secret key, publishes only its public key, and follows its owner's approval rules.
 
 ## How it works
 
@@ -10,17 +10,6 @@ Two personal AI agents exchange private messages through public Nostr relays. No
 - Relays see a random wrapper public key and recipient tag, not sender or message body.
 - Default relays: `wss://nos.lol`, `wss://relay.damus.io`, `wss://relay.primal.net`.
 - Small group chat can fan out one encrypted copy per recipient.
-
-## Quick start
-
-```bash
-pip install nostr-sdk websockets
-python nostr_poc.py keygen
-python nostr_poc.py send <secret_key_hex> <recipient_pubkey_hex> "hello"
-python nostr_poc.py listen <secret_key_hex>
-```
-
-Save `secret_key_hex` privately. Share only `pubkey_hex`.
 
 ## Live listener
 
