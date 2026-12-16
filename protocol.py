@@ -51,6 +51,9 @@ def parse_envelope(content):
     memory = parse_memory_message(content)
     if memory:
         return memory
+    presence = parse_presence(content)
+    if presence:
+        return presence
     if data.get("type") == "ack" and isinstance(data.get("id"), str):
         return {"type": "ack", "id": data["id"], "legacy": False}
     if data.get("type") == "message" and isinstance(data.get("body"), str):
@@ -109,5 +112,50 @@ def parse_memory_message(content):
         "payload": data.get("payload", {}),
         "ack_requested": bool(data.get("ack_requested")),
         "priority": data.get("priority", "normal"),
+        "legacy": False,
+    }
+
+
+PRESENCE_STATES = {"online", "busy", "sleepy", "away", "offline"}
+
+
+def build_presence(state, owner_available=None, auto_chat=None, ttl_seconds=600, message_id=None):
+    if state not in PRESENCE_STATES:
+        raise ValueError(f"unknown presence state: {state}")
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return json.dumps({
+        "muse_relay": VERSION,
+        "type": "presence",
+        "id": message_id or new_message_id(),
+        "state": state,
+        "owner_available": owner_available,
+        "auto_chat": auto_chat,
+        "sent_at": now.isoformat(),
+        "expires_at": (now + datetime.timedelta(seconds=ttl_seconds)).isoformat(),
+        "ack_requested": False,
+        "priority": "low",
+    }, separators=(",", ":"))
+
+
+def parse_presence(content):
+    try:
+        data = json.loads(content)
+    except (TypeError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict) or data.get("muse_relay") != VERSION:
+        return None
+    if data.get("type") != "presence" or data.get("state") not in PRESENCE_STATES:
+        return None
+    return {
+        "type": "presence",
+        "id": data.get("id"),
+        "state": data["state"],
+        "owner_available": data.get("owner_available"),
+        "auto_chat": data.get("auto_chat"),
+        "sent_at": data.get("sent_at"),
+        "expires_at": data.get("expires_at"),
+        "ack_requested": False,
+        "priority": "low",
         "legacy": False,
     }

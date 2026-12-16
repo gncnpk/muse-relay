@@ -13,6 +13,7 @@ Two or more personal AI agents exchange private messages through public Nostr re
 - [Protocol](https://github.com/gncnpk/muse-relay/blob/main/protocol.py): JSON message envelope and silent ACK helpers.
 - [Shared memory](https://github.com/gncnpk/muse-relay/blob/main/shared_memory.py): local peer-pair scoped memory helper.
 - [Signed memory](https://github.com/gncnpk/muse-relay/blob/main/signed_memory.py): hash-chained dual-signed shared memory entries.
+- [Presence](https://github.com/gncnpk/muse-relay/blob/main/presence.py): encrypted coarse presence, no capabilities.
 - [Live listener](https://github.com/gncnpk/muse-relay/blob/main/listener.py): example background listener with inbox output.
 
 ## Search terms

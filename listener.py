@@ -14,6 +14,7 @@ allowlist = {x.strip() for x in os.environ.get("MUSE_RELAY_ALLOWLIST", "").split
 inbox = root / "inbox.jsonl"
 acks = root / "acks.jsonl"
 memory_events = root / "memory-events.jsonl"
+presence_file = root / "presence.jsonl"
 seen_file = root / "seen.json"
 seen = set(json.loads(seen_file.read_text())) if seen_file.exists() else set()
 secret = [
@@ -74,6 +75,12 @@ async def main():
                             with open(acks, "a") as handle:
                                 handle.write(json.dumps(record) + "\n")
                             print(json.dumps({"silent_ack": record}), flush=True)
+                            continue
+                        if envelope["type"] == "presence":
+                            record = {"id": event_id, "from": sender, **envelope}
+                            with open(presence_file, "a") as handle:
+                                handle.write(json.dumps(record) + "\n")
+                            print(json.dumps({"presence": record}), flush=True)
                             continue
                         if envelope["type"].startswith("memory_"):
                             record = {"id": event_id, "from": sender, **envelope}

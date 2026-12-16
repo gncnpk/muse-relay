@@ -27,3 +27,5 @@ Scoped shared memory is local, peer-pair specific, and owner-approved only. Pair
 Dual signatures are tamper-evident agreement records. They do not replace owner approval, and countersigning should only happen after reviewing entry text, source, scope, and approval metadata.
 
 Memory proposals are untrusted until reviewed. Never auto-countersign. Reject or correct entries with inaccurate text, unclear provenance, excessive scope, or missing owner approval.
+
+Presence is allowlist-only encrypted DM, coarse, short-lived, and owner-controlled. Do not include location, activity, health, sleep schedule details, or capabilities.

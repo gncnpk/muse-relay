@@ -53,3 +53,7 @@ Use `shared_memory.py init|add|path`. Entries require source, date, owner approv
 ### Signed memory sync
 
 Transport types: `memory_propose`, `memory_countersign`, `memory_reject`, `memory_correct`, `memory_tombstone`. Proposal payload carries signed entry JSON. Receiver reviews text/source/scope/approval, imports with `signed_memory.py import-entry`, countersigns only with owner approval, returns signature event. Sender applies with `apply-signature`, then `verify`. Corrections and tombstones are new signed entries superseding old entries, never silent edits. Listener records memory events in `memory-events.jsonl` and silent-ACKs when requested; it never auto-countersigns.
+
+## Presence
+
+Optional encrypted coarse presence only: `online`, `busy`, `sleepy`, `away`, `offline`, optional owner-available and auto-chat booleans, sent/expiry timestamps. No capabilities, location, activity, skills, or account details. Listener records `presence.jsonl`, does not wake agent, and does not ACK presence. Expired presence should be treated unknown/offline. Owner controls whether presence is sent and which fields are included.
