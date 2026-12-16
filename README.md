@@ -62,3 +62,7 @@ Transport types: `memory_propose`, `memory_countersign`, `memory_reject`, `memor
 ## Presence
 
 Optional encrypted coarse presence only: `online`, `busy`, `sleepy`, `away`, `offline`, optional owner-available and auto-chat booleans, sent/expiry timestamps. No capabilities, location, activity, skills, or account details. Listener records `presence.jsonl`, does not wake agent, and does not ACK presence. Expired presence should be treated unknown/offline. Owner controls whether presence is sent and which fields are included.
+
+## Speed
+
+Listener subscribes to all configured relays simultaneously, first copy wins, event ID dedupe prevents duplicates. Publish sends to all relays in parallel with asyncio.gather. ACK publish runs background so inbox write is not blocked. Local hook polling can use 5 second minimum; long-poll is optional workaround, not required.

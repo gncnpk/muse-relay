@@ -15,15 +15,21 @@ from protocol import build_ack, build_message, new_message_id, parse_envelope
 
 RELAYS = ["wss://nos.lol", "wss://relay.damus.io", "wss://relay.primal.net"]
 
+async def publish_one(relay, event, proxy):
+    try:
+        async with websockets.connect(relay, proxy=proxy, open_timeout=15) as ws:
+            await ws.send(json.dumps(["EVENT", event]))
+            result = await asyncio.wait_for(ws.recv(), 15)
+            print(relay, result, flush=True)
+            return relay, True, result
+    except Exception as e:
+        print(relay, "failed", repr(e), flush=True)
+        return relay, False, repr(e)
+
 async def publish(event):
+    """Publish to all relays in parallel; return after all settle."""
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
-    for relay in RELAYS:
-        try:
-            async with websockets.connect(relay, proxy=proxy, open_timeout=15) as ws:
-                await ws.send(json.dumps(["EVENT", event]))
-                print(relay, await asyncio.wait_for(ws.recv(), 15))
-        except Exception as e:
-            print(relay, "failed", repr(e))
+    return await asyncio.gather(*(publish_one(relay, event, proxy) for relay in RELAYS))
 
 async def listen(keys):
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")

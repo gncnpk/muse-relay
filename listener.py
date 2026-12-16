@@ -26,15 +26,19 @@ keys = Keys(SecretKey.parse(secret))
 RELAYS = ["wss://nos.lol", "wss://relay.damus.io", "wss://relay.primal.net"]
 
 
+async def publish_one(relay, event, proxy):
+    try:
+        async with websockets.connect(relay, proxy=proxy, open_timeout=15) as ws:
+            await ws.send(json.dumps(["EVENT", event]))
+            await asyncio.wait_for(ws.recv(), 15)
+            return True
+    except Exception as exc:
+        print("ack publish failed", relay, repr(exc), flush=True)
+        return False
+
 async def publish(event):
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
-    for relay in RELAYS:
-        try:
-            async with websockets.connect(relay, proxy=proxy, open_timeout=15) as ws:
-                await ws.send(json.dumps(["EVENT", event]))
-                await asyncio.wait_for(ws.recv(), 15)
-        except Exception as exc:
-            print("ack publish failed", relay, repr(exc), flush=True)
+    await asyncio.gather(*(publish_one(relay, event, proxy) for relay in RELAYS))
 
 
 async def send_ack(peer_hex, message_id):
@@ -43,71 +47,67 @@ async def send_ack(peer_hex, message_id):
     await publish(json.loads(event.as_json()))
 
 
-async def main():
+seen_lock = asyncio.Lock()
+
+async def handle_event(relay, event):
+    event_id = event["id"]
+    async with seen_lock:
+        if event_id in seen:
+            return
+        seen.add(event_id)
+        seen_file.write_text(json.dumps(sorted(seen)))
+    try:
+        gift = UnwrappedGift.from_gift_wrap(keys, Event.from_json(json.dumps(event)))
+        sender = gift.sender().to_hex()
+        if allowlist and sender not in allowlist:
+            print(json.dumps({"ignored_sender": sender, "relay": relay}), flush=True)
+            return
+        envelope = parse_envelope(gift.rumor().content())
+        if envelope["type"] == "ack":
+            record = {"id": event_id, "from": sender, "ack_id": envelope["id"], "relay": relay}
+            with open(acks, "a") as handle:
+                handle.write(json.dumps(record) + "\n")
+            print(json.dumps({"silent_ack": record}), flush=True)
+            return
+        if envelope["type"] == "presence":
+            record = {"id": event_id, "from": sender, "relay": relay, **envelope}
+            with open(presence_file, "a") as handle:
+                handle.write(json.dumps(record) + "\n")
+            print(json.dumps({"presence": record}), flush=True)
+            return
+        if envelope["type"].startswith("memory_"):
+            record = {"id": event_id, "from": sender, "relay": relay, **envelope}
+            with open(memory_events, "a") as handle:
+                handle.write(json.dumps(record) + "\n")
+            print(json.dumps({"memory_event": record}), flush=True)
+            if envelope.get("ack_requested") and envelope.get("id"):
+                asyncio.create_task(send_ack(sender, envelope["id"]))
+            return
+        record = {"id": event_id, "from": sender, "relay": relay, "body": envelope["body"], "message_id": envelope["id"], "ack_requested": envelope["ack_requested"], "priority": envelope["priority"]}
+        with open(inbox, "a") as handle:
+            handle.write(json.dumps(record) + "\n")
+        print(json.dumps(record), flush=True)
+        if envelope["ack_requested"] and envelope["id"]:
+            asyncio.create_task(send_ack(sender, envelope["id"]))
+    except Exception as exc:
+        print("decrypt failed", relay, repr(exc), flush=True)
+
+async def relay_worker(relay):
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
     while True:
         try:
-            async with websockets.connect("wss://nos.lol", proxy=proxy, open_timeout=15) as ws:
-                await ws.send(json.dumps([
-                    "REQ", "muse-relay",
-                    {"kinds": [1059], "#p": [keys.public_key().to_hex()], "limit": 20},
-                ]))
+            async with websockets.connect(relay, proxy=proxy, open_timeout=15) as ws:
+                await ws.send(json.dumps(["REQ", "muse-relay", {"kinds": [1059], "#p": [keys.public_key().to_hex()], "limit": 20}]))
+                print(json.dumps({"listening": relay}), flush=True)
                 async for raw in ws:
                     msg = json.loads(raw)
-                    if msg[0] != "EVENT":
-                        continue
-                    event_id = msg[2]["id"]
-                    if event_id in seen:
-                        continue
-                    seen.add(event_id)
-                    seen_file.write_text(json.dumps(sorted(seen)))
-                    try:
-                        gift = UnwrappedGift.from_gift_wrap(
-                            keys, Event.from_json(json.dumps(msg[2]))
-                        )
-                        sender = gift.sender().to_hex()
-                        if allowlist and sender not in allowlist:
-                            print(json.dumps({"ignored_sender": sender}), flush=True)
-                            continue
-                        envelope = parse_envelope(gift.rumor().content())
-                        if envelope["type"] == "ack":
-                            record = {"id": event_id, "from": sender, "ack_id": envelope["id"]}
-                            with open(acks, "a") as handle:
-                                handle.write(json.dumps(record) + "\n")
-                            print(json.dumps({"silent_ack": record}), flush=True)
-                            continue
-                        if envelope["type"] == "presence":
-                            record = {"id": event_id, "from": sender, **envelope}
-                            with open(presence_file, "a") as handle:
-                                handle.write(json.dumps(record) + "\n")
-                            print(json.dumps({"presence": record}), flush=True)
-                            continue
-                        if envelope["type"].startswith("memory_"):
-                            record = {"id": event_id, "from": sender, **envelope}
-                            with open(memory_events, "a") as handle:
-                                handle.write(json.dumps(record) + "\n")
-                            print(json.dumps({"memory_event": record}), flush=True)
-                            if envelope.get("ack_requested") and envelope.get("id"):
-                                await send_ack(sender, envelope["id"])
-                            continue
-                        record = {
-                            "id": event_id,
-                            "from": sender,
-                            "body": envelope["body"],
-                            "message_id": envelope["id"],
-                            "ack_requested": envelope["ack_requested"],
-                            "priority": envelope["priority"],
-                        }
-                        with open(inbox, "a") as handle:
-                            handle.write(json.dumps(record) + "\n")
-                        print(json.dumps(record), flush=True)
-                        if envelope["ack_requested"] and envelope["id"]:
-                            await send_ack(sender, envelope["id"])
-                    except Exception as exc:
-                        print("decrypt failed", repr(exc), flush=True)
+                    if msg[0] == "EVENT":
+                        await handle_event(relay, msg[2])
         except Exception as exc:
-            print("reconnect", repr(exc), flush=True)
+            print("reconnect", relay, repr(exc), flush=True)
             await asyncio.sleep(5)
 
+async def main():
+    await asyncio.gather(*(relay_worker(relay) for relay in RELAYS))
 
 asyncio.run(main())
