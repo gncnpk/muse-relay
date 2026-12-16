@@ -10,7 +10,7 @@ import websockets
 from nostr_sdk import Event, Keys, PublicKey, SecretKey, UnwrappedGift, nip17_make_private_msg
 
 from protocol import build_ack, parse_envelope
-from receipt import decide_receipt
+from receipt import content_hash, decide_receipt
 
 os.umask(0o077)
 
@@ -18,11 +18,15 @@ def secure_append(path, line):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, "a") as handle:
         handle.write(line)
+        handle.flush()
+        os.fsync(handle.fileno())
 
 def secure_write(path, text):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as handle:
         handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
     os.chmod(path, 0o600)
 
 root = pathlib.Path(os.environ.get("MUSE_RELAY_HOME", pathlib.Path.home() / "workspace/muse-relay-live"))
@@ -40,13 +44,26 @@ seen_file = root / "seen.json"
 seen = set(json.loads(seen_file.read_text())) if seen_file.exists() else set()
 message_index_file = root / "message-index.json"
 message_index = json.loads(message_index_file.read_text()) if message_index_file.exists() else {}
+# Durable records authoritative. Rebuild index startup; crash between append and index cannot duplicate.
+for _path in [inbox, acks, memory_events, presence_file]:
+    if not _path.exists():
+        continue
+    for _line in _path.read_text().splitlines():
+        try:
+            _record = json.loads(_line)
+        except Exception:
+            continue
+        _sender = _record.get("from")
+        _mid = _record.get("message_id")
+        if _sender and _mid and _record.get("content_hash"):
+            message_index[f"{_sender}:{_mid}"] = {"content_hash": _record["content_hash"], "event_id": _record.get("id"), "type": _record.get("type", "message")}
 secret = [
     line.split()[1]
     for line in open(os.environ.get("MUSE_RELAY_SECRET_FILE", pathlib.Path.home() / "workspace/muse-relay-keys/eido-nostr.txt"))
     if line.startswith("secret_key_hex")
 ][0]
 keys = Keys(SecretKey.parse(secret))
-RELAYS = ["wss://nos.lol", "wss://relay.damus.io", "wss://relay.primal.net"]
+RELAYS = [x.strip() for x in os.environ.get("MUSE_RELAY_RELAYS", "wss://nos.lol,wss://relay.damus.io,wss://relay.primal.net").split(",") if x.strip()]
 
 
 async def publish_one(relay, event, proxy):
@@ -79,6 +96,9 @@ async def publish(event, wait_all=False):
 
 
 async def send_ack(peer_hex, message_id):
+    if os.environ.get("MUSE_RELAY_SUPPRESS_ACK") == "1":
+        print(json.dumps({"ack_suppressed": message_id}), flush=True)
+        return
     peer = PublicKey.parse(peer_hex)
     event = nip17_make_private_msg(keys, peer, build_ack(message_id))
     await publish(json.loads(event.as_json()))
@@ -109,7 +129,6 @@ async def handle_event(relay, event):
             action, message_key, receipt_record = decide_receipt(message_index, sender, envelope, content)
             if action == "record":
                 receipt_record["event_id"] = event_id
-                secure_write(message_index_file, json.dumps(message_index, sort_keys=True))
         if action == "duplicate_retry":
             print(json.dumps({"duplicate_message_retry": message_key, "relay": relay}), flush=True)
             if envelope.get("ack_requested"):
@@ -119,24 +138,28 @@ async def handle_event(relay, event):
             print(json.dumps({"message_id_conflict": message_key, "relay": relay}), flush=True)
             return
         if envelope["type"] == "ack":
-            record = {"id": event_id, "from": sender, "ack_id": envelope["id"], "relay": relay}
+            record = {"id": event_id, "from": sender, "ack_id": envelope["id"], "message_id": envelope["id"], "content_hash": content_hash(content), "relay": relay}
             secure_append(acks, json.dumps(record) + "\n")
+            secure_write(message_index_file, json.dumps(message_index, sort_keys=True))
             print(json.dumps({"silent_ack": record}), flush=True)
             return
         if envelope["type"] == "presence":
-            record = {"id": event_id, "from": sender, "relay": relay, **envelope}
+            record = {"id": event_id, "from": sender, "relay": relay, "message_id": envelope.get("id"), "content_hash": content_hash(content), **envelope}
             secure_append(presence_file, json.dumps(record) + "\n")
+            secure_write(message_index_file, json.dumps(message_index, sort_keys=True))
             print(json.dumps({"presence": record}), flush=True)
             return
         if envelope["type"].startswith("memory_"):
-            record = {"id": event_id, "from": sender, "relay": relay, **envelope}
+            record = {"id": event_id, "from": sender, "relay": relay, "message_id": envelope.get("id"), "content_hash": content_hash(content), **envelope}
             secure_append(memory_events, json.dumps(record) + "\n")
+            secure_write(message_index_file, json.dumps(message_index, sort_keys=True))
             print(json.dumps({"memory_event": record}), flush=True)
             if envelope.get("ack_requested") and envelope.get("id"):
                 asyncio.create_task(send_ack(sender, envelope["id"]))
             return
-        record = {"id": event_id, "from": sender, "relay": relay, "body": envelope["body"], "message_id": envelope["id"], "ack_requested": envelope["ack_requested"], "priority": envelope["priority"]}
+        record = {"id": event_id, "from": sender, "relay": relay, "body": envelope["body"], "message_id": envelope["id"], "ack_requested": envelope["ack_requested"], "priority": envelope["priority"], "content_hash": content_hash(content)}
         secure_append(inbox, json.dumps(record) + "\n")
+        secure_write(message_index_file, json.dumps(message_index, sort_keys=True))
         print(json.dumps(record), flush=True)
         if envelope["ack_requested"] and envelope["id"]:
             asyncio.create_task(send_ack(sender, envelope["id"]))
