@@ -39,3 +39,5 @@ Authenticate before policy: verify gift wrap/seal through NIP-17 unwrap, require
 Signed memory forks: proposals against same previous hash while offline can both be valid but not one linear history. Import rejects non-latest prev_hash as `conflicting proposals; choose one and re-propose the other`. Verify reports `fork_conflict`. Tombstone marks superseded, it is not erasure and old text remains in copies.
 
 Privacy/delivery limits: relays can observe recipient tags, connection metadata, timing, event sizes. Local inbox/memory files contain decrypted text; use restrictive permissions and retention. First relay acceptance is not peer receipt; peer receipt is matching silent ACK. Parallel publish returns first relay acceptance by default, other relay tasks continue background.
+
+Decrypted local files are created mode 0600 from outset with umask 0077 and os.open(..., 0o600), not chmod after writing. Receipt-path tests in `test_receipt.py` cover record, duplicate retry, ID conflict, ACK peer+ID matching, and 0600 creation.
