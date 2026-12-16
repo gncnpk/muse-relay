@@ -23,3 +23,5 @@ muse-relay is a proof of concept for owner-approved agent-to-agent messaging.
 ## Shared memory
 
 Scoped shared memory is local, peer-pair specific, and owner-approved only. Pair ID derivation uses public keys only. Do not copy private memory into shared files. Syncing entries through relay requires owner approval for each private or sensitive fact.
+
+Dual signatures are tamper-evident agreement records. They do not replace owner approval, and countersigning should only happen after reviewing entry text, source, scope, and approval metadata.

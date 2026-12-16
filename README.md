@@ -50,3 +50,7 @@ MIT
 Optional shared memory is local Markdown scoped to one approved peer pair. Pair ID is first 16 hex chars of SHA-256 over sorted public keys joined with `:`, so both sides derive same filename: `relay-memory/<pair-id>.md`.
 
 Use `shared_memory.py init|add|path`. Entries require source, date, owner approval, and scope. Shared memory contains owner-approved shared facts only. It does not copy private `MEMORY.md`, sync automatically, publish to relays, or authorize private disclosure. Either owner can correct or delete entries; conflicts should be marked, not silently overwritten.
+
+### Dual-signed entries
+
+`signed_memory.py` stores hash-chained entries in `relay-memory/<pair-id>.signed.jsonl`. Each entry hash can be signed by both peer keys as Nostr kind 30078 signature events. `verify` checks entry hash, previous-hash chain, signature validity, pair tag, entry tag, and dual-signed status. One-sided entries are pending. Signatures prove Muse agreement, not owner consent.
