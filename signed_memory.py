@@ -131,10 +131,12 @@ def verify_entries(base, pubkey_a, pubkey_b):
                     valid_signers.add(sig["pubkey"])
             except Exception:
                 pass
+        fork = sum(1 for item in entries if item.get("prev_hash") == entry.get("prev_hash")) > 1
         results.append({
             "entry_id": entry["entry_id"],
             "hash_ok": hash_ok,
             "chain_ok": chain_ok,
+            "fork_conflict": fork,
             "signers": sorted(valid_signers),
             "dual_signed": valid_signers == peers,
         })
@@ -195,6 +197,9 @@ def import_entry(base, pubkey_a, pubkey_b, entry):
     existing = {item["entry_id"]: item for item in entries}
     if entry["entry_id"] in existing:
         return path, existing[entry["entry_id"]]
+    latest_hash = entries[-1]["entry_hash"] if entries else None
+    if entry.get("prev_hash") != latest_hash:
+        raise ValueError("conflicting proposals: entry prev_hash does not match latest hash; choose one and re-propose the other")
     entries.append(entry)
     save_entries(path, entries)
     return path, entry

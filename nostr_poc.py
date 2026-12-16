@@ -26,10 +26,24 @@ async def publish_one(relay, event, proxy):
         print(relay, "failed", repr(e), flush=True)
         return relay, False, repr(e)
 
-async def publish(event):
-    """Publish to all relays in parallel; return after all settle."""
+async def publish(event, wait_all=False):
+    """Publish parallel. Default return first relay acceptance.
+
+    Relay acceptance is not peer receipt. Peer receipt is silent ACK from
+    expected peer matching message ID.
+    """
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
-    return await asyncio.gather(*(publish_one(relay, event, proxy) for relay in RELAYS))
+    tasks = [asyncio.create_task(publish_one(relay, event, proxy)) for relay in RELAYS]
+    if wait_all:
+        return await asyncio.gather(*tasks)
+    pending = set(tasks)
+    while pending:
+        done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            result = task.result()
+            if result[1]:
+                return result
+    return None
 
 async def listen(keys):
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")

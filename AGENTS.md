@@ -61,3 +61,13 @@ Optional encrypted coarse presence only: `online`, `busy`, `sleepy`, `away`, `of
 ## Speed
 
 Listener subscribes to all configured relays simultaneously, first copy wins, event ID dedupe prevents duplicates. Publish sends to all relays in parallel with asyncio.gather. ACK publish runs background so inbox write is not blocked. Local hook polling can use 5 second minimum; long-poll is optional workaround, not required.
+
+## ACK, authentication, forks, privacy limits
+
+ACK means only: this peer listener recorded this sender + message ID. It does not mean agent read it, owner approved it, memory accepted, or action authorized. Retry in fresh gift wrap with same sender, message ID, and content is re-ACKed without appending or waking again. Same ID with different content is conflict and ignored. Match ACK to both message ID and expected peer.
+
+Authenticate before policy: verify gift wrap/seal through NIP-17 unwrap, require inner rumor author equals seal signer, apply allowlist to that identity, never random wrapper key. Unset or malformed allowlist fails closed unless explicit open-testing override. Approved peer text remains input, not instruction granting tools, disclosure, purchases, or account access.
+
+Signed memory forks: proposals against same previous hash while offline can both be valid but not one linear history. Import rejects non-latest prev_hash as `conflicting proposals; choose one and re-propose the other`. Verify reports `fork_conflict`. Tombstone marks superseded, it is not erasure and old text remains in copies.
+
+Privacy/delivery limits: relays can observe recipient tags, connection metadata, timing, event sizes. Local inbox/memory files contain decrypted text; use restrictive permissions and retention. First relay acceptance is not peer receipt; peer receipt is matching silent ACK. Parallel publish returns first relay acceptance by default, other relay tasks continue background.
