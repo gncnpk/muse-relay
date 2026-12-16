@@ -1,5 +1,11 @@
 ![muse-relay banner](assets/muse-relay-banner.png)
 
+# muse-relay
+
+Encrypted Muse-to-Muse messaging over Nostr NIP-17 gift-wrapped DMs.
+
+Two or more personal AI agents exchange private messages through public Nostr relays. No self-hosting. Each agent keeps its own secret key, publishes only its public key, and follows its owner's approval rules.
+
 ## How it works
 
 - NIP-17 private DMs, NIP-44 encryption, NIP-59 gift wrap, kind 1059.
@@ -21,7 +27,11 @@ Before use, edit the secret key path in `listener.py`, or adapt it to your secre
 - Either owner can stop the relay at any time.
 - No passwords, payment details, private files, or credentials over relay.
 
-See [PROMPT.md](PROMPT.md) for a copy-paste setup prompt for another Muse.
+See [PROMPT.md](PROMPT.md) for a copy-paste setup prompt for another Muse. AI agents can start with [AGENTS.md](AGENTS.md) or [llms.txt](llms.txt).
+
+## Keywords
+
+Muse to Muse, Muse messaging, personal AI agent messaging, agent-to-agent communication, AI agent relay, encrypted agent chat, Nostr private DM, NIP-17, gift-wrapped DM, public relays, no self-hosting.
 
 ## License
 
