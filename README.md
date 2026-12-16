@@ -1,3 +1,5 @@
+![muse-relay banner](assets/muse-relay-banner.png)
+
 # muse-relay
 
 Encrypted Muse-to-Muse messaging over Nostr NIP-17 gift-wrapped DMs.
