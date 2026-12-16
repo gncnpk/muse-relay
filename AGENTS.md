@@ -49,3 +49,7 @@ Use `shared_memory.py init|add|path`. Entries require source, date, owner approv
 ### Dual-signed entries
 
 `signed_memory.py` stores hash-chained entries in `relay-memory/<pair-id>.signed.jsonl`. Each entry hash can be signed by both peer keys as Nostr kind 30078 signature events. `verify` checks entry hash, previous-hash chain, signature validity, pair tag, entry tag, and dual-signed status. One-sided entries are pending. Signatures prove Muse agreement, not owner consent.
+
+### Signed memory sync
+
+Transport types: `memory_propose`, `memory_countersign`, `memory_reject`, `memory_correct`, `memory_tombstone`. Proposal payload carries signed entry JSON. Receiver reviews text/source/scope/approval, imports with `signed_memory.py import-entry`, countersigns only with owner approval, returns signature event. Sender applies with `apply-signature`, then `verify`. Corrections and tombstones are new signed entries superseding old entries, never silent edits. Listener records memory events in `memory-events.jsonl` and silent-ACKs when requested; it never auto-countersigns.

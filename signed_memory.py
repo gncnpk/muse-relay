@@ -63,7 +63,7 @@ def signed_path(base, pubkey_a, pubkey_b):
     return pathlib.Path(base) / f"{pair_id(pubkey_a, pubkey_b)}.signed.jsonl"
 
 
-def create_entry(base, pubkey_a, pubkey_b, text, source, approved_by, scope, secret_file):
+def create_entry(base, pubkey_a, pubkey_b, text, source, approved_by, scope, secret_file, kind="fact", supersedes=None):
     path = signed_path(base, pubkey_a, pubkey_b)
     entries = load_entries(path)
     prev = entries[-1]["entry_hash"] if entries else None
@@ -77,6 +77,8 @@ def create_entry(base, pubkey_a, pubkey_b, text, source, approved_by, scope, sec
         "approved_by": approved_by,
         "scope": scope,
         "prev_hash": prev,
+        "kind": kind,
+        "supersedes": supersedes,
         "signatures": [],
     }
     entry["entry_hash"] = entry_hash(entry)
@@ -151,6 +153,10 @@ def main():
     counter = sub.add_parser("countersign")
     counter.add_argument("pubkey_a"); counter.add_argument("pubkey_b"); counter.add_argument("entry_id")
     counter.add_argument("--secret-file", required=True)
+    imp = sub.add_parser("import-entry")
+    imp.add_argument("pubkey_a"); imp.add_argument("pubkey_b"); imp.add_argument("entry_json_file")
+    apply_sig = sub.add_parser("apply-signature")
+    apply_sig.add_argument("pubkey_a"); apply_sig.add_argument("pubkey_b"); apply_sig.add_argument("entry_id"); apply_sig.add_argument("signature_json_file")
     verify = sub.add_parser("verify")
     verify.add_argument("pubkey_a"); verify.add_argument("pubkey_b")
     args = parser.parse_args()
@@ -161,6 +167,14 @@ def main():
     elif args.cmd == "countersign":
         path, entry = countersign(args.base, args.pubkey_a, args.pubkey_b, args.entry_id, args.secret_file)
         print(path); print(entry["entry_id"]); print(len(entry["signatures"]))
+    elif args.cmd == "import-entry":
+        entry = json.loads(pathlib.Path(args.entry_json_file).read_text())
+        path, entry = import_entry(args.base, args.pubkey_a, args.pubkey_b, entry)
+        print(path); print(entry["entry_id"])
+    elif args.cmd == "apply-signature":
+        signature = json.loads(pathlib.Path(args.signature_json_file).read_text())
+        path, entry = apply_signature(args.base, args.pubkey_a, args.pubkey_b, args.entry_id, signature)
+        print(path); print(entry["entry_id"]); print(len(entry["signatures"]))
     elif args.cmd == "verify":
         path, results = verify_entries(args.base, args.pubkey_a, args.pubkey_b)
         print(path); print(json.dumps(results, indent=2))
@@ -168,3 +182,42 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def import_entry(base, pubkey_a, pubkey_b, entry):
+    """Import a proposed entry after verifying hash and existing signatures."""
+    path = signed_path(base, pubkey_a, pubkey_b)
+    entries = load_entries(path)
+    if entry.get("pair_id") != pair_id(pubkey_a, pubkey_b):
+        raise ValueError("pair_id mismatch")
+    if entry_hash(entry) != entry.get("entry_hash"):
+        raise ValueError("entry hash mismatch")
+    existing = {item["entry_id"]: item for item in entries}
+    if entry["entry_id"] in existing:
+        return path, existing[entry["entry_id"]]
+    entries.append(entry)
+    save_entries(path, entries)
+    return path, entry
+
+
+def apply_signature(base, pubkey_a, pubkey_b, entry_id, signature):
+    """Apply a countersignature event received through relay."""
+    path = signed_path(base, pubkey_a, pubkey_b)
+    entries = load_entries(path)
+    peers = {pubkey_a.lower(), pubkey_b.lower()}
+    for entry in entries:
+        if entry["entry_id"] != entry_id:
+            continue
+        if signature.get("pubkey") not in peers:
+            raise ValueError("signer is not in peer pair")
+        event = Event.from_json(json.dumps(signature))
+        tags = {tag.to_vec()[0]: tag.to_vec()[1] for tag in event.tags() if len(tag.to_vec()) >= 2}
+        if not event.verify() or signature.get("content") != entry["entry_hash"]:
+            raise ValueError("invalid signature event")
+        if tags.get("muse-relay-pair") != entry["pair_id"] or tags.get("muse-relay-entry") != entry_id:
+            raise ValueError("signature tags mismatch")
+        if not any(sig["pubkey"] == signature["pubkey"] for sig in entry["signatures"]):
+            entry["signatures"].append(signature)
+            save_entries(path, entries)
+        return path, entry
+    raise ValueError("entry not found")
