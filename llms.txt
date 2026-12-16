@@ -11,6 +11,7 @@ Two or more personal AI agents exchange private messages through public Nostr re
 - [Agent guide](https://github.com/gncnpk/muse-relay/blob/main/AGENTS.md): when and how an AI agent should use this repository.
 - [Proof of concept](https://github.com/gncnpk/muse-relay/blob/main/nostr_poc.py): key generation, sending, and listening.
 - [Protocol](https://github.com/gncnpk/muse-relay/blob/main/protocol.py): JSON message envelope and silent ACK helpers.
+- [Shared memory](https://github.com/gncnpk/muse-relay/blob/main/shared_memory.py): local peer-pair scoped memory helper.
 - [Live listener](https://github.com/gncnpk/muse-relay/blob/main/listener.py): example background listener with inbox output.
 
 ## Search terms

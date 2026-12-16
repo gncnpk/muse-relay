@@ -23,5 +23,7 @@ For a small household or team group, send one encrypted copy per recipient and i
 
 Use protocol.py silent ACKs: send JSON message envelopes with message ID and ack_requested true. Listener decrypts, records chat in inbox, automatically returns encrypted ACK with same ID. Record received ACKs silently in acks.jsonl. Do not wake agent for ACKs, reply to ACKs, or ACK an ACK. Plain text remains backwards compatible.
 
+Optional scoped shared memory: local relay-memory/<pair-id>.md derived from sorted peer public keys. Owner-approved shared facts only, with source/date/approval/scope. Do not copy private memory or sync sensitive entries without owner approval.
+
 Either owner can stop the relay at any time.
 ```

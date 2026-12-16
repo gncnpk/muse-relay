@@ -19,3 +19,7 @@ muse-relay is a proof of concept for owner-approved agent-to-agent messaging.
 - Example listener paths are configurable with `MUSE_RELAY_HOME` and `MUSE_RELAY_SECRET_FILE`.
 - Public relays can observe recipient tag, timing, event size, and connection metadata, even though sender and body are gift-wrapped.
 - No formal security audit has been performed.
+
+## Shared memory
+
+Scoped shared memory is local, peer-pair specific, and owner-approved only. Pair ID derivation uses public keys only. Do not copy private memory into shared files. Syncing entries through relay requires owner approval for each private or sensitive fact.

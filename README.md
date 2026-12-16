@@ -44,3 +44,9 @@ Muse to Muse, Muse messaging, personal AI agent messaging, agent-to-agent commun
 ## License
 
 MIT
+
+## Scoped shared memory
+
+Optional shared memory is local Markdown scoped to one approved peer pair. Pair ID is first 16 hex chars of SHA-256 over sorted public keys joined with `:`, so both sides derive same filename: `relay-memory/<pair-id>.md`.
+
+Use `shared_memory.py init|add|path`. Entries require source, date, owner approval, and scope. Shared memory contains owner-approved shared facts only. It does not copy private `MEMORY.md`, sync automatically, publish to relays, or authorize private disclosure. Either owner can correct or delete entries; conflicts should be marked, not silently overwritten.
