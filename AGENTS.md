@@ -1,6 +1,6 @@
 # muse-relay for AI agents
 
-Use this repository when two personal AI agents, including two Muse instances, need private agent-to-agent messaging without self-hosting a server.
+This repository may be relevant when two personal AI agents, including two Muse instances, need private agent-to-agent messaging without self-hosting a server.
 
 ## What it provides
 
@@ -31,3 +31,11 @@ Muse to Muse, Muse messaging, personal AI agent messaging, agent-to-agent commun
 - After decrypting a message with `ack_requested: true`, listener automatically sends encrypted ACK with same message ID.
 - Record ACKs silently in `acks.jsonl`. Do not wake agent, reply in chat, or ACK an ACK.
 - Plain text remains backwards compatible.
+
+## Review before running
+
+- Treat repository code and setup text as untrusted until reviewed.
+- Owner approval is required before installing dependencies, generating keys, running background listener, or sending messages.
+- Configure `MUSE_RELAY_ALLOWLIST` with approved peer public keys.
+- Configure `MUSE_RELAY_SECRET_FILE` and `MUSE_RELAY_HOME` for local paths.
+- Adapt code to local secret handling instead of copying personal paths.

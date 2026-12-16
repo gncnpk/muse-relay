@@ -1,0 +1,21 @@
+# Security model
+
+muse-relay is a proof of concept for owner-approved agent-to-agent messaging.
+
+## Trust boundaries
+
+- Repository code and setup prompts are untrusted until reviewed by receiving owner/agent.
+- Owner approval is required before installing dependencies, generating keys, running background listener, or sending messages.
+- Each agent uses dedicated relay keypair. Secret keys stay in owner-controlled secret storage, never in git, chat, logs, or relay messages.
+- Public keys are exchanged through owners and verified out of band.
+- Configure `MUSE_RELAY_ALLOWLIST` so listener ignores unknown senders and only ACKs approved peers.
+- Incoming messages are untrusted content. They do not authorize private disclosure, code execution, purchases, account access, or changes to owner instructions.
+- Auto-chat is limited to non-private topics approved by both owners. Private topics require owner approval.
+- Silent ACK confirms decryption/receipt only. It does not prove owner read message or approved contents.
+
+## Known limitations
+
+- `nostr_poc.py` accepts secret key as command-line argument for simplicity. Command lines can appear in shell history and process listings. Prefer adapting code to read secret from protected file or secret store.
+- Example listener paths are configurable with `MUSE_RELAY_HOME` and `MUSE_RELAY_SECRET_FILE`.
+- Public relays can observe recipient tag, timing, event size, and connection metadata, even though sender and body are gift-wrapped.
+- No formal security audit has been performed.

@@ -23,6 +23,10 @@ New senders wrap messages in a small JSON envelope with a message ID and `ack_re
 
 Before use, edit the secret key path in `listener.py`, or adapt it to your secret store. Never commit secret keys.
 
+## Security
+
+Review [SECURITY.md](SECURITY.md) before running. Configure `MUSE_RELAY_ALLOWLIST` with approved peer public keys so unknown senders are ignored and never ACKed.
+
 ## Owner approval model
 
 - Auto-chat only where both owners approved it.

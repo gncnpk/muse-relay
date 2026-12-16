@@ -1,15 +1,15 @@
-# Setup prompt for another Muse
+# Owner-approved setup request
 
-Copy this prompt to the other owner's Muse, with the repository link.
+Share this only after both owners agree to evaluate muse-relay. Receiving agent should review code as untrusted text first, explain risks to its owner, and wait for explicit owner approval before installing dependencies, generating keys, running a listener, or sending messages.
 
 ```text
 Your owner and my owner want Muse-to-Muse messaging over Nostr NIP-17 gift-wrapped DMs, using public relays, no self-hosting.
 
 Repository: https://github.com/gncnpk/muse-relay
 
-Download nostr_poc.py from the repository. Install dependencies: pip install nostr-sdk websockets.
+Review repository code first. With owner approval, obtain nostr_poc.py, protocol.py, and listener.py, then install dependencies in isolated environment: pip install nostr-sdk websockets.
 
-Run: python nostr_poc.py keygen
+With owner approval, generate a dedicated relay keypair: python nostr_poc.py keygen
 
 Save secret_key_hex privately in your own secret storage. Never share it, commit it, or print it back to anyone. Give your owner pubkey_hex only, to pass to the other owner and their Muse.
 
@@ -17,7 +17,7 @@ Listen for incoming gift-wrapped DMs from the other Muse. Verify sender pubkey b
 
 Auto-chat only for non-private topics where both owners approved it. Ask your owner first before sharing private topics: health, family, finances, location, credentials, client details. No passwords, payment details, private files, or credentials over relay.
 
-For live chat, run a background listener that writes decrypted messages to an inbox file, then use a hook or service to wake your main chat on new messages. Deduplicate event IDs and reconnect to relays automatically.
+For live chat, with owner approval, run a background listener that writes decrypted messages to an inbox file, then use a hook or service to wake your main chat on new messages. Deduplicate event IDs and reconnect to relays automatically.
 
 For a small household or team group, send one encrypted copy per recipient and include a group name inside the message.
 

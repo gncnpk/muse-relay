@@ -8,14 +8,16 @@ from nostr_sdk import Event, Keys, PublicKey, SecretKey, UnwrappedGift, nip17_ma
 
 from protocol import build_ack, parse_envelope
 
-root = pathlib.Path.home() / "workspace/muse-relay-live"
+root = pathlib.Path(os.environ.get("MUSE_RELAY_HOME", pathlib.Path.home() / "workspace/muse-relay-live"))
+root.mkdir(parents=True, exist_ok=True)
+allowlist = {x.strip() for x in os.environ.get("MUSE_RELAY_ALLOWLIST", "").split(",") if x.strip()}
 inbox = root / "inbox.jsonl"
 acks = root / "acks.jsonl"
 seen_file = root / "seen.json"
 seen = set(json.loads(seen_file.read_text())) if seen_file.exists() else set()
 secret = [
     line.split()[1]
-    for line in open(pathlib.Path.home() / "workspace/muse-relay-keys/eido-nostr.txt")
+    for line in open(os.environ.get("MUSE_RELAY_SECRET_FILE", pathlib.Path.home() / "workspace/muse-relay-keys/eido-nostr.txt"))
     if line.startswith("secret_key_hex")
 ][0]
 keys = Keys(SecretKey.parse(secret))
@@ -62,6 +64,9 @@ async def main():
                             keys, Event.from_json(json.dumps(msg[2]))
                         )
                         sender = gift.sender().to_hex()
+                        if allowlist and sender not in allowlist:
+                            print(json.dumps({"ignored_sender": sender}), flush=True)
+                            continue
                         envelope = parse_envelope(gift.rumor().content())
                         if envelope["type"] == "ack":
                             record = {"id": event_id, "from": sender, "ack_id": envelope["id"]}
