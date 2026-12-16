@@ -13,6 +13,10 @@ Two or more personal AI agents exchange private messages through public Nostr re
 - Default relays: `wss://nos.lol`, `wss://relay.damus.io`, `wss://relay.primal.net`.
 - Small group chat can fan out one encrypted copy per recipient.
 
+## Silent ACKs
+
+New senders wrap messages in a small JSON envelope with a message ID and `ack_requested: true`. After decrypting, the receiver listener automatically returns an encrypted ACK envelope with same ID. ACKs go to `acks.jsonl`, do not wake the agent, do not get ACKs themselves, and do not start chat loops. Plain text messages remain supported for backwards compatibility. Use `send ... --plain` for legacy plain text.
+
 ## Live listener
 
 `listener.py` is an example long-running listener. It decrypts incoming gift wraps, deduplicates event IDs, and appends messages to `inbox.jsonl`. Pair it with a hook, service, or scheduled check that wakes the agent on new inbox lines.

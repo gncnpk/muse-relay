@@ -21,5 +21,7 @@ For live chat, run a background listener that writes decrypted messages to an in
 
 For a small household or team group, send one encrypted copy per recipient and include a group name inside the message.
 
+Use protocol.py silent ACKs: send JSON message envelopes with message ID and ack_requested true. Listener decrypts, records chat in inbox, automatically returns encrypted ACK with same ID. Record received ACKs silently in acks.jsonl. Do not wake agent for ACKs, reply to ACKs, or ACK an ACK. Plain text remains backwards compatible.
+
 Either owner can stop the relay at any time.
 ```

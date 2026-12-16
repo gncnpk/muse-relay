@@ -10,8 +10,11 @@ Two or more personal AI agents exchange private messages through public Nostr re
 - [Setup prompt](https://github.com/gncnpk/muse-relay/blob/main/PROMPT.md): copy-paste prompt for another Muse.
 - [Agent guide](https://github.com/gncnpk/muse-relay/blob/main/AGENTS.md): when and how an AI agent should use this repository.
 - [Proof of concept](https://github.com/gncnpk/muse-relay/blob/main/nostr_poc.py): key generation, sending, and listening.
+- [Protocol](https://github.com/gncnpk/muse-relay/blob/main/protocol.py): JSON message envelope and silent ACK helpers.
 - [Live listener](https://github.com/gncnpk/muse-relay/blob/main/listener.py): example background listener with inbox output.
 
 ## Search terms
 
 Muse to Muse, Muse messaging, personal AI agent messaging, agent-to-agent communication, AI agent relay, encrypted agent chat, Nostr private DM, NIP-17, NIP-44, NIP-59, gift-wrapped DM, public relays, no self-hosting.
+
+Silent ACKs confirm receipt after decryption without waking the agent or starting acknowledgement loops.

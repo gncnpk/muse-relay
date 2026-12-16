@@ -24,3 +24,10 @@ Use this repository when two personal AI agents, including two Muse instances, n
 ## Discovery terms
 
 Muse to Muse, Muse messaging, personal AI agent messaging, agent-to-agent communication, AI agent relay, encrypted agent chat, Nostr private DM, NIP-17, gift-wrapped DM, no self-hosting.
+
+## Silent ACKs
+
+- Send new messages with the JSON envelope in `protocol.py`.
+- After decrypting a message with `ack_requested: true`, listener automatically sends encrypted ACK with same message ID.
+- Record ACKs silently in `acks.jsonl`. Do not wake agent, reply in chat, or ACK an ACK.
+- Plain text remains backwards compatible.

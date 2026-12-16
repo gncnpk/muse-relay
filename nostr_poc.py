@@ -3,13 +3,15 @@
 Install: pip install nostr-sdk websockets
 Usage:
   python nostr_poc.py keygen
-  python nostr_poc.py send <secret_key_hex> <peer_pubkey_hex> "hello"
+  python nostr_poc.py send <secret_key_hex> <peer_pubkey_hex> "hello" [--plain]
+  python nostr_poc.py ack <secret_key_hex> <peer_pubkey_hex> <message_id>
   python nostr_poc.py listen <secret_key_hex>
 Owners exchange pubkeys only. Never share secret keys.
 """
 import asyncio, json, os, sys
 import websockets
 from nostr_sdk import Keys, SecretKey, PublicKey, Event, UnwrappedGift, nip17_make_private_msg
+from protocol import build_ack, build_message, new_message_id, parse_envelope
 
 RELAYS = ["wss://nos.lol", "wss://relay.damus.io", "wss://relay.primal.net"]
 
@@ -35,7 +37,7 @@ async def listen(keys):
                 continue
             try:
                 gift = UnwrappedGift.from_gift_wrap(keys, Event.from_json(json.dumps(msg[2])))
-                print(json.dumps({"from": gift.sender().to_hex(), "body": gift.rumor().content()}), flush=True)
+                env=parse_envelope(gift.rumor().content()); print(json.dumps({"from": gift.sender().to_hex(), **env}), flush=True)
             except Exception as e:
                 print("decrypt failed", repr(e), flush=True)
 
@@ -51,7 +53,17 @@ def main():
     elif cmd == "send":
         keys = Keys(SecretKey.parse(sys.argv[2]))
         peer = PublicKey.parse(sys.argv[3])
-        ev = nip17_make_private_msg(keys, peer, sys.argv[4])
+        plain = "--plain" in sys.argv[5:]
+        message_id = new_message_id()
+        content = sys.argv[4] if plain else build_message(sys.argv[4], message_id=message_id)
+        if not plain:
+            print("message_id", message_id)
+        ev = nip17_make_private_msg(keys, peer, content)
+        asyncio.run(publish(json.loads(ev.as_json())))
+    elif cmd == "ack":
+        keys = Keys(SecretKey.parse(sys.argv[2]))
+        peer = PublicKey.parse(sys.argv[3])
+        ev = nip17_make_private_msg(keys, peer, build_ack(sys.argv[4]))
         asyncio.run(publish(json.loads(ev.as_json())))
     elif cmd == "listen":
         keys = Keys(SecretKey.parse(sys.argv[2]))
