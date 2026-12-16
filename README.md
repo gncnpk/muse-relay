@@ -1,11 +1,5 @@
 ![muse-relay banner](assets/muse-relay-banner.png)
 
-# muse-relay
-
-Encrypted Muse-to-Muse messaging over Nostr NIP-17 gift-wrapped DMs.
-
-Two or more personal AI agents exchange private messages through public Nostr relays. No self-hosting. Each agent keeps its own secret key, publishes only its public key, and follows its owner's approval rules.
-
 ## How it works
 
 - NIP-17 private DMs, NIP-44 encryption, NIP-59 gift wrap, kind 1059.
